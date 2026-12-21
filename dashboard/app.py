@@ -342,48 +342,11 @@ if res:
 with st.expander("🧪 Run Evaluation Benchmark (30 queries)"):
     st.markdown("""
     This runs a 30-query benchmark across 3 difficulty levels and measures:
-    - **Execution accuracy** — did the SQL run without error?
+    - **Execution success** — did the SQL run without error? (not a correctness check)
     - **Self-correction rate** — how often did the retry loop save a failed query?
     """)
 
-    BENCHMARK = {
-        "easy": [
-            "How many customers are there in total?",
-            "What is the average product price?",
-            "How many orders have status 'completed'?",
-            "List all product categories",
-            "What is the total number of reviews?",
-            "How many customers are in the gold tier?",
-            "What is the most expensive product?",
-            "How many products are in the Electronics category?",
-            "What is the total revenue from all completed orders?",
-            "How many orders were placed in total?",
-        ],
-        "medium": [
-            "Which city has the most customers?",
-            "What is the average order value by customer tier?",
-            "Which product category has the most orders?",
-            "Show the top 5 products by total quantity sold",
-            "What percentage of orders were cancelled?",
-            "Which customers placed more than 5 orders?",
-            "What is the average rating per product category?",
-            "How many new customers signed up each month this year?",
-            "What is the revenue contribution of each category?",
-            "Which tier has the highest average order value?",
-        ],
-        "hard": [
-            "What is the 3-month rolling average revenue?",
-            "Which customers have bought from more than 3 different categories?",
-            "Find products that have never been ordered",
-            "What is the repeat purchase rate by customer tier?",
-            "Show the revenue rank of each product within its category",
-            "Which customers spent more than the average customer spend?",
-            "What is the day-of-week revenue breakdown?",
-            "Find the top customer in each city by total spend",
-            "What is the correlation between product price and average rating?",
-            "Show cumulative revenue over time",
-        ],
-    }
+    from core.benchmark import BENCHMARK
 
     if st.button("▶ Start Benchmark") and groq_key:
         from core.copilot import SQLCopilot
@@ -420,7 +383,7 @@ with st.expander("🧪 Run Evaluation Benchmark (30 queries)"):
         rescue_rate = (multi_att["success"].sum() / max(len(multi_att), 1)) * 100
 
         b1, b2, b3 = st.columns(3)
-        b1.metric("Execution Accuracy", f"{exec_acc:.1f}%")
+        b1.metric("Execution Success", f"{successful}/{total_q} ({exec_acc:.1f}%)")
         b2.metric("Self-correction Rescue Rate", f"{rescue_rate:.1f}%")
         b3.metric("Avg Attempts", f"{df_bench['attempts'].mean():.2f}")
 

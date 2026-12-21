@@ -1,6 +1,6 @@
 """
 SQL Copilot core — LLM-powered SQL generation with self-correction loop.
-Uses Groq (free) with llama-3.1-70b.
+Uses Groq (free) with llama-3.3-70b-versatile.
 """
 import os, re
 from dotenv import load_dotenv
@@ -64,9 +64,6 @@ class SQLCopilot:
 
         self.client = Groq(api_key=api_key)
 
-        # ADD THESE LINES
-        print("API Key:", api_key[:10] + "...")
-        print("Groq client initialized")
 
         self.max_retries = 3
         self.query_cache = {}

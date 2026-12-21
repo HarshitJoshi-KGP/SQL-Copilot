@@ -11,7 +11,7 @@ Natural language → SQL → Results → Chart → Explanation → Follow-ups
 - **Query caching** — same question returns instantly
 - **30-query eval benchmark** — measures execution accuracy + self-correction rescue rate
 - **CSV upload support** — works on any data, not just demo DB
-- **Free** — uses Groq API (Llama 3.1 70B), no cost
+- **Free** — uses Groq API (Llama 3.3 70B), no cost
 
 ## Quickstart
 ```bash
@@ -33,12 +33,22 @@ Or upload your own:
 - CSV file → auto-converted to SQLite table
 - SQLite .db file → used directly
 
-## Benchmark Results (demo)
-- Execution accuracy: ~89%
-- Self-correction rescue rate: ~62%
-- Average attempts: 1.18
+## Benchmark
+
+30 questions (10 easy, 10 medium, 10 hard) in `core/benchmark.py`. Run:
+
+```bash
+python scripts/run_eval.py
+```
+
+Results are saved to `results/eval_results.csv` (per question) and `results/eval_summary.json`.
+
+- **Execution success**: the final SQL ran without error. This does not check that the answer is correct; there are no gold queries yet.
+- **Rescue rate**: of the questions that needed a retry, the share the self-correction loop saved.
+- **Average attempts**: generation plus fix attempts per question (maximum 3).
+
+Latest results: _run `scripts/run_eval.py` and paste the summary here._
 
 ## Resume Bullet
 > Built Text2SQL co-pilot with LLM-powered self-correction loop; validator catches
-> schema errors before execution; benchmarked on 30-query eval set achieving 89%
-> execution accuracy across single-table, join, and window function queries.
+> schema errors before execution; benchmarked on a 30-query eval set across single-table, join, and window function queries.
