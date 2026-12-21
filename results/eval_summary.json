@@ -1,0 +1,27 @@
+{
+  "n_questions": 30,
+  "execution_success": 30,
+  "execution_success_pct": 100.0,
+  "non_empty_results": 29,
+  "needed_retry": 1,
+  "rescued": 1,
+  "rescue_rate_pct": 100.0,
+  "total_attempts": 31,
+  "avg_attempts": 1.03,
+  "by_tier": {
+    "easy": {
+      "success": 10,
+      "total": 10
+    },
+    "medium": {
+      "success": 10,
+      "total": 10
+    },
+    "hard": {
+      "success": 10,
+      "total": 10
+    }
+  },
+  "model": "openai/gpt-oss-120b",
+  "run_at_utc": "2026-12-21T17:02:08+00:00"
+}

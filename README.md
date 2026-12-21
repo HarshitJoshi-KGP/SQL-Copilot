@@ -11,7 +11,7 @@ Natural language → SQL → Results → Chart → Explanation → Follow-ups
 - **Query caching** — same question returns instantly
 - **30-query eval benchmark** — measures execution accuracy + self-correction rescue rate
 - **CSV upload support** — works on any data, not just demo DB
-- **Free** — uses Groq API (Llama 3.3 70B), no cost
+- **Free** — uses Groq API (GPT-OSS 120B), no cost
 
 ## Quickstart
 ```bash

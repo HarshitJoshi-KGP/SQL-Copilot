@@ -1,6 +1,6 @@
 """
 SQL Copilot core — LLM-powered SQL generation with self-correction loop.
-Uses Groq (free) with llama-3.3-70b-versatile.
+Uses Groq (free) with openai/gpt-oss-120b.
 """
 import os, re
 from dotenv import load_dotenv
@@ -9,7 +9,7 @@ from .schema_extractor import SchemaExtractor
 
 load_dotenv()
 
-GROQ_MODEL = "llama-3.3-70b-versatile"
+GROQ_MODEL = "openai/gpt-oss-120b"
 
 SYSTEM_PROMPT = """You are an expert SQL assistant. You write precise, correct SQLite queries.
 
@@ -165,7 +165,8 @@ Write the SQLite query:"""
                 {"role": "user",   "content": prompt},
             ],
             temperature=0,
-            max_tokens=500,
+            max_tokens=2000,
+            reasoning_effort="low",
         )
         return self._clean_sql(resp.choices[0].message.content)
 
@@ -175,7 +176,8 @@ Write the SQLite query:"""
             model=GROQ_MODEL,
             messages=[{"role": "user", "content": prompt}],
             temperature=0,
-            max_tokens=500,
+            max_tokens=2000,
+            reasoning_effort="low",
         )
         return self._clean_sql(resp.choices[0].message.content)
 
@@ -185,7 +187,8 @@ Write the SQLite query:"""
             model=GROQ_MODEL,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.3,
-            max_tokens=200,
+            max_tokens=1000,
+            reasoning_effort="low",
         )
         return resp.choices[0].message.content.strip()
 
@@ -196,7 +199,8 @@ Write the SQLite query:"""
             model=GROQ_MODEL,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.5,
-            max_tokens=200,
+            max_tokens=1000,
+            reasoning_effort="low",
         )
         try:
             text = resp.choices[0].message.content.strip()
