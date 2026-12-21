@@ -1,0 +1,31 @@
+difficulty,question,executed,answer_correct,note
+easy,How many customers are there in total?,True,correct,
+easy,What is the average product price?,True,correct,
+easy,How many orders have status 'completed'?,True,correct,
+easy,List all product categories,True,correct,
+easy,What is the total number of reviews?,True,correct,
+easy,How many customers are in the gold tier?,True,correct,
+easy,What is the most expensive product?,True,correct,
+easy,How many products are in the Electronics category?,True,correct,
+easy,What is the total revenue from all completed orders?,True,correct,
+easy,How many orders were placed in total?,True,correct,
+medium,Which city has the most customers?,True,correct,
+medium,What is the average order value by customer tier?,True,correct,
+medium,Which product category has the most orders?,True,correct,
+medium,Show the top 5 products by total quantity sold,True,correct,
+medium,What percentage of orders were cancelled?,True,correct,
+medium,Which customers placed more than 5 orders?,True,correct,
+medium,What is the average rating per product category?,True,correct,
+medium,How many new customers signed up each month this year?,True,correct,Uses the current year via strftime('now'); result depends on run date.
+medium,What is the revenue contribution of each category?,True,correct,Returns absolute revenue per category; a share-of-total reading would also be reasonable.
+medium,Which tier has the highest average order value?,True,correct,
+hard,What is the 3-month rolling average revenue?,True,incorrect,"Window AVG is applied to a single order's total per month (non-aggregated column under GROUP BY), not to monthly revenue. Correct: AVG(SUM(total)) over months; e.g. 2025-08 should be ~41,394, query gives ~598."
+hard,Which customers have bought from more than 3 different categories?,True,correct,
+hard,Find products that have never been ordered,True,correct,Empty result is right: all 16 products appear in order_items.
+hard,What is the repeat purchase rate by customer tier?,True,correct,Denominator is customers with at least one order (23 customers have none); a defensible definition.
+hard,Show the revenue rank of each product within its category,True,correct,
+hard,Which customers spent more than the average customer spend?,True,correct,
+hard,What is the day-of-week revenue breakdown?,True,correct,
+hard,Find the top customer in each city by total spend,True,correct,
+hard,What is the correlation between product price and average rating?,True,correct,
+hard,Show cumulative revenue over time,True,correct,

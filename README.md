@@ -47,7 +47,15 @@ Results are saved to `results/eval_results.csv` (per question) and `results/eval
 - **Rescue rate**: of the questions that needed a retry, the share the self-correction loop saved.
 - **Average attempts**: generation plus fix attempts per question (maximum 3).
 
-Latest results: _run `scripts/run_eval.py` and paste the summary here._
+**Latest results** (`openai/gpt-oss-120b` via Groq, 21 Dec 2026):
+
+| Metric | Result |
+|---|---|
+| Execution success | 30/30 (easy 10/10, medium 10/10, hard 10/10) |
+| Correct on manual review | 29/30 ([`results/manual_review.csv`](results/manual_review.csv)) |
+| Average attempts | 1.03 (1 question needed a retry and was fixed) |
+
+The one incorrect answer, the 3-month rolling average, ran without error but averaged single orders instead of monthly revenue. Execution success alone would have missed it; adding gold queries with result-set comparison is the next step.
 
 ## Resume Bullet
 > Built Text2SQL co-pilot with LLM-powered self-correction loop; validator catches
