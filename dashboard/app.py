@@ -89,7 +89,6 @@ h1,h2,h3{font-family:'Syne',sans-serif !important;}
 .stSelectbox>div>div{background:var(--surface)!important;border-color:var(--border)!important;}
 .stFileUploader{background:var(--surface)!important;border-color:var(--border)!important;}
 [data-testid="collapsedControl"]{visibility:visible !important;display:flex !important;}
-[data-testid="stSidebar"]{transform:none !important;margin-left:0 !important;}
 </style>
 """, unsafe_allow_html=True)
 
