@@ -114,7 +114,7 @@ def test_example_button_asks_its_question(monkeypatch):
     asked = []
     def fake_run(self, question):
         asked.append(question)
-        return {"sql": "SELECT 1 AS n", "columns": ["n"], "rows": [[1]], "row_count": 1, "explanation": "one",
+        return {"sql": "SELECT 1 AS n", "columns": ["n"], "rows": [[1]], "row_count": 1, "explanation": "**22.97%** is <i>under</i> 25%",
                 "followups": ["And then?"], "chart_type": "table", "attempts": 1, "from_cache": False, "error": None}
     monkeypatch.setattr(SQLCopilot, "run", fake_run)
     at = AppTest.from_file(str(ROOT / "dashboard/app.py"), default_timeout=60).run()
@@ -122,3 +122,5 @@ def test_example_button_asks_its_question(monkeypatch):
     next(b for b in at.button if b.label == "And then?").click().run()
     assert not at.exception
     assert asked == ["Which product category had the highest total revenue?", "And then?"]
+    box = next(m.value for m in at.markdown if "explain-box" in m.value and "22.97" in m.value)
+    assert "<b>22.97%</b> is &lt;i&gt;under&lt;/i&gt; 25%" in box

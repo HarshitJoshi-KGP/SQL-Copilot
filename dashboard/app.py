@@ -2,7 +2,9 @@
 SQL Analytics Co-pilot — Streamlit Dashboard
 Natural language → SQL → Results → Chart → Explanation → Follow-ups
 """
+import html
 import os
+import re
 import sys
 import time
 import sqlite3
@@ -258,14 +260,17 @@ if res:
     if res.get("error"):
         st.error(res["error"])
         st.markdown(f"**Last SQL attempted:**")
-        st.markdown(f'<div class="sql-box">{res["sql"]}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="sql-box">{html.escape(res["sql"])}</div>', unsafe_allow_html=True)
     else:
         # ── SQL ──
         with st.expander("🔍 View Generated SQL", expanded=False):
             st.code(res["sql"], language="sql", wrap_lines=True)
 
         # ── Explanation ──
-        st.markdown(f'<div class="explain-box">💡 {res["explanation"]}</div>', unsafe_allow_html=True)
+        # The box is raw HTML: escape the model's text, then turn its **bold** into <b>.
+        explanation = html.escape(res["explanation"]).replace("\n", "<br>")
+        explanation = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", explanation)
+        st.markdown(f'<div class="explain-box">💡 {explanation}</div>', unsafe_allow_html=True)
         st.markdown("<br>", unsafe_allow_html=True)
 
         # ── Metrics ──
