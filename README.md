@@ -1,62 +1,69 @@
-# 🧠 SQL Analytics Co-pilot
+# SQL Analytics Co-pilot
 
-Natural language → SQL → Results → Chart → Explanation → Follow-ups
+[![tests](https://github.com/HarshitJoshi-KGP/SQL-Copilot/actions/workflows/tests.yml/badge.svg)](https://github.com/HarshitJoshi-KGP/SQL-Copilot/actions/workflows/tests.yml)
+[![Live demo](https://img.shields.io/badge/demo-Streamlit-ff4b4b.svg)](https://3kyfse8rgm9kpjhmqsnimd.streamlit.app/)
 
-## Features
-- **Schema-aware SQL generation** — injects table names, columns, sample rows into context
-- **Self-correction loop** — validates SQL before running, auto-fixes errors (up to 3 retries)
-- **Auto chart selection** — picks bar/line/pie/scatter based on result shape
-- **Plain English explanation** — LLM explains what the query found in simple terms  
-- **Follow-up suggestions** — suggests 3 next questions based on result
-- **Query caching** — same question returns instantly
-- **30-query eval benchmark** — measures execution accuracy + self-correction rescue rate
-- **CSV upload support** — works on any data, not just demo DB
-- **Free** — uses Groq API (GPT-OSS 120B), no cost
+Ask a question in plain English and get the SQL, the result, a chart and a short explanation. Works on
+the demo shop database, or on your own CSV or SQLite file.
 
-## Quickstart
+## Results
+
+30 questions, 10 each of easy, medium and hard, including joins and window functions
+(`openai/gpt-oss-120b` on Groq, 21 December 2026).
+
+| Measure | Result |
+|---|---|
+| **Correct, checked by hand** | **29 of 30** ([review](results/manual_review.csv)) |
+| Ran without error | 30 of 30 |
+| Needed a second attempt | 1, which was fixed |
+
+The one wrong answer ran without error: a 3-month rolling average that averaged single orders instead of
+monthly revenue. Checking only that SQL runs would have missed it.
+
+## How it works
+
+```
+question + schema + sample rows → LLM → SQL → compile check → run → chart, explanation, follow-ups
+                                   ↑              │ error
+                                   └── fix ───────┘ up to 3 attempts in total
+```
+
+* **Checked before it runs.** `EXPLAIN QUERY PLAN` compiles each query, which catches bad syntax and
+  unknown tables or columns without touching the data. The error goes back to the model.
+* **Read only.** Generated SQL runs on a connection that refuses anything but reads: no `DROP`,
+  `UPDATE`, `ATTACH` or `PRAGMA`.
+* **Private uploads.** Each visitor's file goes to its own temporary folder.
+
+## Run
+
+Get a free key at [console.groq.com](https://console.groq.com) and put it in `.env`:
+
+```
+GROQ_API_KEY=...
+```
+
 ```bash
 pip install -r requirements.txt
-
-# Seed demo e-commerce database
-python data/seed_db.py
-
-# Run dashboard
 streamlit run dashboard/app.py
 ```
 
-Get a free Groq API key at: https://console.groq.com
+To host it on Streamlit Community Cloud, set the main file to `dashboard/app.py` and add `GROQ_API_KEY`
+under Secrets.
 
-## Database
-Demo: E-commerce DB with customers, products, orders, order_items, reviews (200 customers, 775 orders)
-
-Or upload your own:
-- CSV file → auto-converted to SQLite table
-- SQLite .db file → used directly
-
-## Benchmark
-
-30 questions (10 easy, 10 medium, 10 hard) in `core/benchmark.py`. Run:
+## Test
 
 ```bash
-python scripts/run_eval.py
+pip install -r requirements-dev.txt
+python -m pytest                  # offline, no key needed
+python scripts/run_eval.py        # the 30-question benchmark, needs a key
 ```
 
-Results are saved to `results/eval_results.csv` (per question) and `results/eval_summary.json`.
+The tests cover the correction loop, the read-only rule and the dashboard, and re-run all 30 saved
+benchmark queries.
 
-- **Execution success**: the final SQL ran without error. This does not check that the answer is correct; there are no gold queries yet.
-- **Rescue rate**: of the questions that needed a retry, the share the self-correction loop saved.
-- **Average attempts**: generation plus fix attempts per question (maximum 3).
+## Limitations
 
-**Latest results** (`openai/gpt-oss-120b` via Groq, 21 Dec 2026):
-
-| Metric | Result |
-|---|---|
-| Execution success | 30/30 (easy 10/10, medium 10/10, hard 10/10) |
-| Correct on manual review | 29/30 ([`results/manual_review.csv`](results/manual_review.csv)) |
-| Average attempts | 1.03 (1 question needed a retry and was fixed) |
-
-The one incorrect answer, the 3-month rolling average, ran without error but averaged single orders instead of monthly revenue. Execution success alone would have missed it; adding gold queries with result-set comparison is the next step.
-
-## Resume Bullet
-> Built Text2SQL co-pilot with LLM-powered self-correction loop; validator catches
-> schema errors before execution; benchmarked on a 30-query eval set across single-table, join, and window function queries.
+* Correctness was judged by one person on one small database (5 tables, 775 orders).
+* The correction loop was needed once in 30 questions, so it is barely tested by the benchmark.
+* Table names, columns and a few sample rows are sent to Groq. Do not upload confidential data.
+* There is no time limit on a slow query.

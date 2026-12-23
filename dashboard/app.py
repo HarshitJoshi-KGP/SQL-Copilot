@@ -6,6 +6,7 @@ import os
 import sys
 import time
 import sqlite3
+import tempfile
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -97,6 +98,9 @@ if not Path(DB_PATH).exists():
     seed_db()
 
 # ── Session state ──────────────────────────────────────────────────────────────
+if "upload_dir" not in st.session_state:  # one folder per visitor, so uploads are never shared
+    st.session_state.upload_dir = tempfile.mkdtemp(prefix="sqlcopilot_")
+
 for k, v in [("history", []), ("current_result", None), ("db_path", DB_PATH)]:
     if k not in st.session_state:
         st.session_state[k] = v
@@ -105,7 +109,12 @@ for k, v in [("history", []), ("current_result", None), ("db_path", DB_PATH)]:
 with st.sidebar:
     st.markdown("## 🧠 SQL Co-pilot")
 
-    groq_key = os.getenv("GROQ_API_KEY") or st.secrets.get("GROQ_API_KEY", None)
+    groq_key = os.getenv("GROQ_API_KEY")
+    if not groq_key:
+        try:
+            groq_key = st.secrets.get("GROQ_API_KEY")
+        except FileNotFoundError:  # no secrets file, e.g. on a laptop
+            pass
     if groq_key:
         os.environ["GROQ_API_KEY"] = groq_key
 
@@ -120,7 +129,7 @@ with st.sidebar:
         uploaded = st.file_uploader("Upload CSV", type=["csv"])
         if uploaded:
             df_upload = pd.read_csv(uploaded)
-            tmp_db = "/tmp/uploaded.db"
+            tmp_db = str(Path(st.session_state.upload_dir) / "uploaded_csv.db")
             conn = sqlite3.connect(tmp_db)
             table_name = Path(uploaded.name).stem.replace("-","_").replace(" ","_")
             df_upload.to_sql(table_name, conn, if_exists="replace", index=False)
@@ -128,12 +137,15 @@ with st.sidebar:
             st.session_state.db_path = tmp_db
             st.success(f"✅ Loaded `{table_name}` ({len(df_upload)} rows)")
 
+    elif db_option == "Demo E-commerce DB":
+        st.session_state.db_path = DB_PATH
+
     elif db_option == "Upload SQLite DB":
         uploaded = st.file_uploader("Upload .db file", type=["db","sqlite","sqlite3"])
         if uploaded:
-            tmp_db = f"/tmp/{uploaded.name}"
+            tmp_db = str(Path(st.session_state.upload_dir) / "uploaded.db")
             with open(tmp_db, "wb") as f:
-                f.write(uploaded.read())
+                f.write(uploaded.getvalue())
             st.session_state.db_path = tmp_db
             st.success(f"✅ Loaded {uploaded.name}")
 
@@ -165,6 +177,13 @@ with st.sidebar:
 st.markdown("# SQL Analytics Co-pilot")
 st.markdown("<div style='color:var(--muted);margin-bottom:1.5rem;'>Ask questions in plain English. Get SQL, results, charts, and explanations.</div>", unsafe_allow_html=True)
 
+
+def ask(text: str):
+    """Button callback: put a question in the box and run it."""
+    st.session_state["question_input"] = text
+    st.session_state["auto_run"] = True
+
+
 # ── Quick question chips ──
 DEMO_QUESTIONS = [
     "Which product category had the highest total revenue?",
@@ -180,11 +199,8 @@ DEMO_QUESTIONS = [
 st.markdown("**Try these:**")
 cols = st.columns(4)
 for i, q in enumerate(DEMO_QUESTIONS):
-    if cols[i % 4].button(q[:35]+"…" if len(q)>35 else q, key=f"chip_{i}",
-                           use_container_width=True):
-        st.session_state["question_input"] = q
-        st.session_state["auto_run"] = True
-        st.rerun()
+    cols[i % 4].button(q[:35]+"…" if len(q)>35 else q, key=f"chip_{i}",
+                       use_container_width=True, on_click=ask, args=(q,))
 
 st.markdown("<br>", unsafe_allow_html=True)
 
@@ -210,10 +226,8 @@ if (run_btn or auto_run) and question.strip():
             result = copilot.run(question)
             elapsed = round(time.time() - start, 2)
 
-            st.success("SQLCopilot returned successfully.")
-
         except Exception as e:
-            st.exception(e)
+            st.error(f"The question could not be answered: {e}")
             st.stop()
 
     result["question"] = question
@@ -248,8 +262,7 @@ if res:
     else:
         # ── SQL ──
         with st.expander("🔍 View Generated SQL", expanded=False):
-            st.markdown(f'<div class="sql-box">{res["sql"]}</div>', unsafe_allow_html=True)
-            st.button("📋 Copy SQL", key="copy_sql")
+            st.code(res["sql"], language="sql", wrap_lines=True)
 
         # ── Explanation ──
         st.markdown(f'<div class="explain-box">💡 {res["explanation"]}</div>', unsafe_allow_html=True)
@@ -333,10 +346,8 @@ if res:
             st.markdown("**You might also want to ask:**")
             fq_cols = st.columns(len(res["followups"]))
             for i, fq in enumerate(res["followups"]):
-                if fq_cols[i].button(fq, key=f"fq_{i}_{fq[:10]}",
-                                      use_container_width=True):
-                    st.session_state["prefill"] = fq
-                    st.rerun()
+                fq_cols[i].button(fq, key=f"fq_{i}_{fq[:10]}", use_container_width=True,
+                                  on_click=ask, args=(fq,))
 
 # ── Eval benchmark section ─────────────────────────────────────────────────────
 with st.expander("🧪 Run Evaluation Benchmark (30 queries)"):
@@ -399,4 +410,4 @@ with st.expander("🧪 Run Evaluation Benchmark (30 queries)"):
         st.dataframe(df_bench, use_container_width=True)
 
     elif not groq_key:
-        st.info("Add your Groq API key in the sidebar to run the benchmark.")
+        st.info("Set GROQ_API_KEY to run the benchmark.")

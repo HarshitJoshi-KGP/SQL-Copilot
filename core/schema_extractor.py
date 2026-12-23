@@ -1,4 +1,14 @@
-import sqlite3, json
+import json
+import sqlite3
+from contextlib import closing
+
+# What a generated query may do. Everything else (writes, ATTACH, PRAGMA...) is refused.
+READ_ACTIONS = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
+
+
+def _read_only(action, *_):
+    return sqlite3.SQLITE_OK if action in READ_ACTIONS else sqlite3.SQLITE_DENY
+
 
 class SchemaExtractor:
     def __init__(self, db_path: str):
@@ -11,12 +21,12 @@ class SchemaExtractor:
         tables = [r[0] for r in cur.fetchall()]
         parts = []
         for table in tables:
-            cur.execute(f"PRAGMA table_info({table})")
+            cur.execute(f'PRAGMA table_info("{table}")')
             cols = cur.fetchall()
             col_defs = ", ".join(f"{c[1]} ({c[2]})" for c in cols)
-            cur.execute(f"SELECT COUNT(*) FROM {table}")
+            cur.execute(f'SELECT COUNT(*) FROM "{table}"')
             row_count = cur.fetchone()[0]
-            cur.execute(f"SELECT * FROM {table} LIMIT 3")
+            cur.execute(f'SELECT * FROM "{table}" LIMIT 3')
             samples = cur.fetchall()
             col_names = [c[1] for c in cols]
             sample_rows = [dict(zip(col_names, row)) for row in samples]
@@ -36,20 +46,23 @@ class SchemaExtractor:
         conn.close()
         return tables
 
-    def execute_query(self, sql: str) -> tuple:
+    def _connect_read_only(self) -> sqlite3.Connection:
+        """Connection for model-written SQL: it can read this database and nothing else."""
         conn = sqlite3.connect(self.db_path)
-        cur = conn.cursor()
-        cur.execute(sql)
-        columns = [d[0] for d in cur.description] if cur.description else []
-        rows = cur.fetchall()
-        conn.close()
-        return columns, rows
+        conn.set_authorizer(_read_only)
+        return conn
+
+    def execute_query(self, sql: str) -> tuple:
+        with closing(self._connect_read_only()) as conn:
+            cur = conn.execute(sql)
+            columns = [d[0] for d in cur.description] if cur.description else []
+            return columns, cur.fetchall()
 
     def validate_sql(self, sql: str) -> tuple:
+        """Compile the query without running it. Catches bad syntax, unknown names and writes."""
         try:
-            conn = sqlite3.connect(self.db_path)
-            conn.execute(f"EXPLAIN QUERY PLAN {sql}")
-            conn.close()
+            with closing(self._connect_read_only()) as conn:
+                conn.execute(f"EXPLAIN QUERY PLAN {sql}")
             return True, None
         except Exception as e:
             return False, str(e)
